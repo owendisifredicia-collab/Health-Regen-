@@ -63,8 +63,11 @@ void MarkPlayerCombat(CEntity* owner) {
 
 void ProcessHealthRegen() {
     const uint32_t now = GameTime();
-    const uint32_t elapsedMs = now - g_lastFrameTime;
+    uint32_t elapsedMs = now - g_lastFrameTime;
     g_lastFrameTime = now;
+    // Prevent a long frame stall from granting a large one-frame HP burst.
+    if (g_settings.maxFrameDeltaMs > 0 && elapsedMs > g_settings.maxFrameDeltaMs)
+        elapsedMs = g_settings.maxFrameDeltaMs;
     if (!g_settings.enabled || elapsedMs == 0) return;
 
     CPlayerPed* player = FindPlayerPed(-1);
@@ -113,6 +116,8 @@ ON_MOD_LOAD() {
             g_hasCombatActivity = true;
         }
     };
-    Events::userPauseEvent += []() { g_lastFrameTime = GameTime(); };\n    Events::userResumeEvent += []() { g_lastFrameTime = GameTime(); };\n    Events::gameProcessEvent += []() { ProcessHealthRegen(); };
+    Events::userPauseEvent += []() { g_lastFrameTime = GameTime(); };
+    Events::userResumeEvent += []() { g_lastFrameTime = GameTime(); };
+    Events::gameProcessEvent += []() { ProcessHealthRegen(); };
     logger->Info("Health Regen loaded.");
 }
