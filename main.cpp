@@ -8,7 +8,8 @@
 #include <aml-psdk/game_sa/other/Wanted.h>
 #include <aml-psdk/game_sa/base/Timer.h>
 
-MYMODCFGNAME(net.owendisifredicia.healthregen, Health Regen, 1.0, Owen, HealthRegen)
+NEEDGAME(com.rockstargames.gtasa)
+MYMODCFGNAME(net.owendisifredicia.healthregen, Health Regen, 1.1, Owen, HealthRegen)
 
 namespace {
 struct RegenSettings {
@@ -17,6 +18,7 @@ struct RegenSettings {
     uint32_t damageDelayMs = 7000;
     bool whileFighting = false;
     uint32_t combatCooldownMs = 4000;
+    uint32_t maxFrameDeltaMs = 1000;
     bool inVehicle = true;
     bool whileWanted = true;
     float maxHealth = 0.0f;
@@ -36,6 +38,7 @@ void LoadSettings() {
     g_settings.damageDelayMs = static_cast<uint32_t>(std::max(0, cfg->GetInt("RegenDelayMs", 7000, "Regeneration")));
     g_settings.whileFighting = cfg->GetBool("RegenWhileFighting", false, "Conditions");
     g_settings.combatCooldownMs = static_cast<uint32_t>(std::max(0, cfg->GetInt("CombatCooldownMs", 4000, "Conditions")));
+    g_settings.maxFrameDeltaMs = static_cast<uint32_t>(std::max(0, std::min(cfg->GetInt("MaxFrameDeltaMs", 1000, "Performance"), 10000)));
     g_settings.inVehicle = cfg->GetBool("RegenWhileInVehicle", true, "Conditions");
     g_settings.whileWanted = cfg->GetBool("RegenWhileWanted", true, "Conditions");
     g_settings.maxHealth = cfg->GetFloat("MaxHealth", 0.0f, "Health");
@@ -110,6 +113,6 @@ ON_MOD_LOAD() {
             g_hasCombatActivity = true;
         }
     };
-    Events::gameProcessEvent += []() { ProcessHealthRegen(); };
+    Events::userPauseEvent += []() { g_lastFrameTime = GameTime(); };\n    Events::userResumeEvent += []() { g_lastFrameTime = GameTime(); };\n    Events::gameProcessEvent += []() { ProcessHealthRegen(); };
     logger->Info("Health Regen loaded.");
 }
