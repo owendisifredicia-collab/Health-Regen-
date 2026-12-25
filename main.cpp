@@ -8,7 +8,7 @@
 #include <aml-psdk/game_sa/other/Wanted.h>
 #include <aml-psdk/game_sa/base/Timer.h>
 
-MYMODCFG(net.owendisifredicia.healthregen, Health Regen, 1.0, Owen)
+MYMODCFGNAME(net.owendisifredicia.healthregen, Health Regen, 1.0, Owen, HealthRegen)
 
 namespace {
 struct RegenSettings {
