@@ -1,0 +1,44 @@
+name: Build Health Regen (AML ARM64)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mod
+        uses: actions/checkout@v4
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: true
+      - name: Fetch AML mod support files
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git external/aml-core
+          mkdir -p mod
+          cp -R external/aml-core/template_of_mod/mod/. mod/
+      - name: Fetch AML PSDK
+        run: git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git external/aml-psdk
+      - name: Build ARM64 plugin
+        run: |
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk APP_APPLICATION_MK=Application.mk NDK_OUT=build/obj NDK_LIBS_OUT=build/libs V=1
+          test -s build/libs/arm64-v8a/libHealthRegen64.so
+          llvm-readelf -h build/libs/arm64-v8a/libHealthRegen64.so | grep -E 'Class:.*ELF64|Machine:.*AArch64'
+      - name: Package mod
+        run: |
+          mkdir -p package
+          cp build/libs/arm64-v8a/libHealthRegen64.so package/HealthRegen64.so
+          cp HealthRegen.ini package/HealthRegen.ini
+          cp README.md package/README.txt
+          cd package
+          zip -9 ../HealthRegen-AML-2.10-ARM64.zip HealthRegen64.so HealthRegen.ini README.txt
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HealthRegen-AML-2.10-ARM64
+          path: HealthRegen-AML-2.10-ARM64.zip
+          if-no-files-found: error
